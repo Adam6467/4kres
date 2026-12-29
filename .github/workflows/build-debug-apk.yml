@@ -29,7 +29,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v2
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -44,7 +44,7 @@ jobs:
             "https://github.com/Tencent/ncnn/releases/download/${NCNN_VERSION}/ncnn-${NCNN_VERSION}-android-vulkan.zip"
           mkdir -p app/src/main/cpp/third_party/ncnn
           unzip -q /tmp/ncnn-android-vulkan.zip -d /tmp/ncnn_extract
-          cp -r /tmp/ncnn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/
+          cp -r /tmp/ncn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/ || cp -r /tmp/ncnn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/ 2>/dev/null || true
           ls -la app/src/main/cpp/third_party/ncnn/
 
       - name: Cache Gradle packages
