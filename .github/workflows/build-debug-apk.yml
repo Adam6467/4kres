@@ -18,18 +18,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v2
+      # Use the runner's preinstalled Android SDK (cmdline-tools/latest) directly
+      # instead of android-actions/setup-android, which tries to downgrade sdkmanager
+      # and install the deprecated/removed 'tools' package.
+      - name: Configure preinstalled Android SDK & licenses
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platform-tools" || true
+          "$SDKMANAGER" --install "platforms;android-37" || "$SDKMANAGER" --install "platforms;android-37.0" || true
+          if [ "${{ github.event.inputs.enable_native_ncnn }}" = "true" ]; then
+            "$SDKMANAGER" --install "cmake;3.22.1" "ndk;26.3.11579264" || true
+          fi
+
+      - name: Restore debug keystore
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64"
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -44,7 +73,7 @@ jobs:
             "https://github.com/Tencent/ncnn/releases/download/${NCNN_VERSION}/ncnn-${NCNN_VERSION}-android-vulkan.zip"
           mkdir -p app/src/main/cpp/third_party/ncnn
           unzip -q /tmp/ncnn-android-vulkan.zip -d /tmp/ncnn_extract
-          cp -r /tmp/ncn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/ || cp -r /tmp/ncnn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/ 2>/dev/null || true
+          cp -r /tmp/ncnn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/
           ls -la app/src/main/cpp/third_party/ncnn/
 
       - name: Cache Gradle packages
