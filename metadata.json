@@ -1,0 +1,6 @@
+{
+  "name": "4KForge Offline",
+  "description": "Offline image and video 4K upscaler with NCNN/Vulkan JNI bridge, tiled seam blending, before/after slider, FFmpeg pipeline templates, and device capability checks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

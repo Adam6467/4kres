@@ -1,0 +1,76 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      enable_native_ncnn:
+        description: "Compile native NCNN/Vulkan JNI library (requires prebuilt NCNN SDK)"
+        required: false
+        default: "false"
+        type: boolean
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # Optional step: Download prebuilt NCNN Android Vulkan when enable_native_ncnn is true
+      - name: Prepare NCNN Android Vulkan prebuilt (optional)
+        if: ${{ github.event.inputs.enable_native_ncnn == 'true' }}
+        run: |
+          echo "Downloading NCNN Android Vulkan SDK..."
+          NCNN_VERSION="20241226"
+          curl -fsSL -o /tmp/ncnn-android-vulkan.zip \
+            "https://github.com/Tencent/ncnn/releases/download/${NCNN_VERSION}/ncnn-${NCNN_VERSION}-android-vulkan.zip"
+          mkdir -p app/src/main/cpp/third_party/ncnn
+          unzip -q /tmp/ncnn-android-vulkan.zip -d /tmp/ncnn_extract
+          cp -r /tmp/ncnn_extract/ncnn-${NCNN_VERSION}-android-vulkan/* app/src/main/cpp/third_party/ncnn/
+          ls -la app/src/main/cpp/third_party/ncnn/
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build Debug APK
+        run: |
+          if [ "${{ github.event.inputs.enable_native_ncnn }}" = "true" ]; then
+            ./gradlew :app:assembleDebug -PenableNativeNcnn=true --stacktrace
+          else
+            ./gradlew :app:assembleDebug --stacktrace
+          fi
+
+      - name: Run Unit Tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4KForge-Offline-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

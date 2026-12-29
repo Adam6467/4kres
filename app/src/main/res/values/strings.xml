@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">4KForge Offline</string>
+    <string name="tab_image">Image</string>
+    <string name="tab_video">Video 4K</string>
+    <string name="tab_engine">Engine</string>
+    <string name="badge_offline">OFFLINE</string>
+    <string name="action_pick_image">Pick Photo</string>
+    <string name="action_pick_video">Pick Video</string>
+    <string name="action_upscale">Upscale Now</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save_gallery">Save to Gallery</string>
+    <string name="action_clean_cache">Clean Temp Cache</string>
+    <string name="action_copy_commands">Copy</string>
+    <string name="cd_toggle_theme">Toggle light or dark theme</string>
+    <string name="cd_before_after_slider">Drag to compare original and upscaled image</string>
+    <string name="cd_sample_image">Sample image preview</string>
+    <string name="cd_zoom_toggle">Toggle zoom preview</string>
+    <string name="cd_offline_shield">Fully offline processing</string>
+    <string name="cd_warning_icon">Device capability warning</string>
+</resources>
